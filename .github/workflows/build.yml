@@ -1,0 +1,61 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx cap add android
+      - name: Patch manifest (storage permissions, no internet)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i '/android.permission.INTERNET/d' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application android:requestLegacyExternalStorage="true"#' $M
+      - name: Icons and splash
+        run: |
+          cp -r resources/res/* android/app/src/main/res/
+          find android/app/src/main/res -name 'splash.png' -exec cp resources/splash.png {} \;
+      - name: Version
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          [ -z "$TAG" ] && TAG="0.0.${{ github.run_number }}"
+          V="${TAG#v}"
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/;s/versionName \"1.0\"/versionName \"$V\"/" android/app/build.gradle
+          grep -n "version" android/app/build.gradle
+          echo "VER=$V" >> $GITHUB_ENV
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Sign APK
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          D=$GITHUB_WORKSPACE/android/app/build/outputs/apk/release
+          $BT/zipalign -p 4 $D/app-release-unsigned.apk $RUNNER_TEMP/aligned.apk
+          $BT/apksigner sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias steelslip --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "$GITHUB_WORKSPACE/SteelSlip-$VER.apk" $RUNNER_TEMP/aligned.apk
+          $BT/apksigner verify "$GITHUB_WORKSPACE/SteelSlip-$VER.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SteelSlip-${{ env.VER }}
+          path: SteelSlip-${{ env.VER }}.apk
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "SteelSlip-$VER.apk" --clobber
