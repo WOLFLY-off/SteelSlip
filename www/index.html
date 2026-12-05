@@ -109,6 +109,7 @@ function vHome(){
  return `<header><h1>Тренировки</h1><button class="ib play" data-a="stats" style="font-size:15px;width:auto;padding:0 6px">Статистика</button></header>`+
  `<button class="big" data-a="${open?'open':'start'}" data-id="${open?open.id:''}">${open?'Продолжить тренировку':'Начать тренировку'}</button>`+
  (T.length?`<p class="muted">Запустить шаблон</p>`+T.map(t=>`<button class="card" data-a="runt" data-id="${t.id}"><b>${esc(t.name)} <span class="play">▶</span></b><span>${t.ex.map(x=>esc(exName(x))).join(', ')||'Пусто'}</span></button>`).join(''):'')+
+ (bkMsg?`<button class="card" data-a="tab" data-id="set"><b>⚠ Копия не сохраняется</b><span>Откройте настройки и отправьте копию вручную</span></button>`:'')+
  (l.length&&T.length?`<p class="muted">История</p>`:'')+
  (l.length?l.map(x=>`<button class="card" data-a="open" data-id="${x.id}"><b>${dt(x.t)}${x.fin?'':' (не завершена)'}</b><span>${x.items.map(i=>esc(exName(i.ex))).join(', ')||'Пусто'}${x.dur?`<br>${Math.round(x.dur/60)} мин, ≈${x.kcal} ккал`:''}</span></button>`).join(''):`<p class="muted">Пока нет тренировок. Нажмите «Начать тренировку» и добавьте первое упражнение.</p>`);
 }
@@ -223,9 +224,18 @@ function vStats(){
 const NAT=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const dump=()=>JSON.stringify({app:'steelslip',v:1,t:Date.now(),ex:E,wk:W,tpl:T,cfg:S});
 let bt=null,bkMsg='';
-async function backup(dated){if(!NAT())return false;try{const f=PL('Filesystem'),o={directory:'DOCUMENTS',encoding:'utf8',recursive:true,data:dump()};await f.writeFile({...o,path:'SteelSlip/steelslip-backup.json'});if(dated)await f.writeFile({...o,path:'SteelSlip/steelslip-'+new Date().toISOString().slice(0,10)+'.json'});S.lb=Date.now();bkMsg='';saveS();return true}catch(e){bkMsg='Не удалось записать копию: '+(e.message||e);return false}}
+let iid=null;
+async function wr(f,o,name){try{await f.writeFile({...o,path:'SteelSlip/'+name});return true}catch(e){return e}}
+async function backup(dated){if(!NAT())return false;
+ try{const f=PL('Filesystem'),o={directory:'DOCUMENTS',encoding:'utf8',recursive:true,data:dump()},id=iid||'x',day=new Date().toISOString().slice(0,10);
+  const names=['steelslip-'+id+'-latest.json'];if(dated)names.push('steelslip-'+id+'-'+day+'.json');
+  let ok=false,err=null;
+  for(const n of names){let r=await wr(f,o,n);if(r!==true){r=await wr(f,o,'steelslip-'+id+'-'+Date.now()+'.json');if(r!==true){err=r;continue}}ok=true}
+  if(!ok)throw err;
+  S.lb=Date.now();bkMsg='';saveS();return true}catch(e){bkMsg='Не удалось записать копию: '+((e&&e.message)||e);return false}}
+async function shareBackup(){try{const f=PL('Filesystem'),n='steelslip-backup-'+new Date().toISOString().slice(0,10)+'.json';await f.writeFile({path:n,data:dump(),directory:'CACHE',encoding:'utf8'});const u=await f.getUri({path:n,directory:'CACHE'});await PL('Share').share({title:'SteelSlip',files:[u.uri],dialogTitle:'Сохранить копию'})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e))){bkMsg='Не удалось отправить копию: '+((e&&e.message)||e);render()}}}
 function autoBk(){if(!NAT())return;clearTimeout(bt);bt=setTimeout(()=>backup(false),1500)}
-function backupCard(){const n=NAT();return `<div class="card"><b>Резервная копия</b><span>${n?'Сохраняется автоматически в Documents/SteelSlip после каждого изменения'+(S.lb?'. Последняя: '+new Date(S.lb).toLocaleString('ru'):''):'Автокопия работает в приложении для Android'}</span>${bkMsg?`<p class="muted">${esc(bkMsg)}</p>`:''}${n?`<button class="ghost" data-a="bknow">Сохранить копию сейчас</button>`:`<button class="ghost" data-a="bkcopy">Скопировать данные</button>`}<label class="ghost" style="text-align:center;cursor:pointer">Восстановить из файла<input type="file" accept=".json,application/json" data-f="imp" hidden></label></div>`}
+function backupCard(){const n=NAT();return `<div class="card"><b>Резервная копия</b><span>${n?'Сохраняется автоматически в Documents/SteelSlip после каждого изменения'+(S.lb?'. Последняя: '+new Date(S.lb).toLocaleString('ru'):''):'Автокопия работает в приложении для Android'}</span>${bkMsg?`<p class="muted">${esc(bkMsg)}</p>`:''}${n?`<button class="ghost" data-a="bknow">Сохранить копию сейчас</button><button class="ghost" data-a="bkshare">Отправить копию (в Telegram, на Диск…)</button>`:`<button class="ghost" data-a="bkcopy">Скопировать данные</button>`}<label class="ghost" style="text-align:center;cursor:pointer">Восстановить из файла<input type="file" accept=".json,application/json" data-f="imp" hidden></label></div>`}
 async function restore(txt){let o;try{o=JSON.parse(txt)}catch(e){return alert('Файл не похож на копию')}
  if(!['gymlog','steelslip'].includes(o.app)||!Array.isArray(o.wk)||!Array.isArray(o.ex))return alert('Файл не похож на копию дневника');
  if(!confirm('Заменить текущие данные ('+W.length+' трен.) данными из копии ('+o.wk.length+' трен.)?'))return;
@@ -267,6 +277,8 @@ document.addEventListener('click',e=>{
  if(a=='nm'||a=='np'){s.n=Math.max(0,+((s.n||0)+(a=='np'?1:-1)).toFixed(1));sv();return render()}
  if(a=='radd'){if(rest)rest.end+=15000;return render()}
  if(a=='rstop'){rest=null;return render()}
+ if(a=='bkshare'){shareBackup();return}
+ 
  if(a=='closeimp'){if(e.target!==b)return;impOpen=false;return render()}
  if(a=='impt'){impOpen=true;return render()}
  if(a=='doimp')return doImp($('[data-f=imptxt]').value);
@@ -291,7 +303,7 @@ document.addEventListener('input',e=>{if(e.target.dataset.f=='tn'){const t=T.fin
 
 (async()=>{
  db=await openDb();
- if(db){E=await all('ex');W=await all('wk');const ms=await all('meta'),m=ms.find(x=>x.k=='step');if(m)S.step=m.v;const cf=ms.find(x=>x.k=='cfg');if(cf)Object.assign(S,cf.v);const tp=ms.find(x=>x.k=='tpl');if(tp)T=tp.v;
+ if(db){E=await all('ex');W=await all('wk');const ms=await all('meta'),m=ms.find(x=>x.k=='step');if(m)S.step=m.v;const cf=ms.find(x=>x.k=='cfg');if(cf)Object.assign(S,cf.v);const tp=ms.find(x=>x.k=='tpl');if(tp)T=tp.v;const ii=ms.find(x=>x.k=='iid');iid=ii?ii.v:Math.random().toString(36).slice(2,7);if(!ii)put('meta',{k:'iid',v:iid});
   if(!E.length&&!ms.some(x=>x.k=='seeded')){E=SEED.map(n=>({id:uid(),name:n}));E.forEach(x=>put('ex',x));put('meta',{k:'seeded',v:1})}
   if(!ms.some(x=>x.k=='cardio')){CARDIO.forEach(n=>{if(!E.some(e=>e.name==n)){const x={id:uid(),name:n,type:'dt'};E.push(x);put('ex',x)}});put('meta',{k:'cardio',v:1})}
   if(!ms.some(x=>x.k=='plank')){if(!E.some(e=>e.name=='Планка')){const x={id:uid(),name:'Планка',type:'t'};E.push(x);put('ex',x)}put('meta',{k:'plank',v:1})}
@@ -299,7 +311,7 @@ document.addEventListener('input',e=>{if(e.target.dataset.f=='tn'){const t=T.fin
   if(!ms.some(x=>x.k=='ex3')){['Вертикальная тяга','Вертикальная рычажная тяга'].forEach(n=>{if(!E.some(e=>e.name==n))E.push({id:uid(),name:n,type:'wr'})});E.forEach(x=>{if((x.type||'wr')=='wr'&&x.st===undefined&&/гантел|молотк/i.test(x.name))x.st=1;if(['Бег','Ходьба','Пресс на римском стуле','Гиперэкстензия','Эллиптический тренажёр'].includes(x.name))x.inc=true;put('ex',x)});put('meta',{k:'ex3',v:1})}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  }else E=SEED.map(n=>({id:uid(),name:n}));
- applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);initNative();setInterval(tick,1000);
+ applyTheme();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applyTheme);initNative();setInterval(tick,1000);setTimeout(()=>backup(false).then(()=>{if(bkMsg&&(view.n=='home'||view.n=='set'))render()}),3000);
  render();
 })();
 </script>
