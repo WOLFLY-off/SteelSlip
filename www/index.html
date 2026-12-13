@@ -58,7 +58,7 @@ svg.ch{width:100%;height:auto;background:var(--card);border:1px solid var(--ln);
 <div id="app"></div>
 <script>
 const $=s=>document.querySelector(s);
-let db=null,E=[],W=[],T=[],S={step:2.5,sd:0.5,sm:1,ss:5,rest:90,bw:75,mode:'auto',acc:'blue'},view={n:'home'},H=[],sheet=false,impOpen=false,rest=null,q='';
+let db=null,E=[],W=[],T=[],S={step:2.5,sd:0.5,sm:1,ss:5,rest:90,bw:75,notes:1,bwm:0,mode:'auto',acc:'blue'},view={n:'home'},H=[],sheet=false,impOpen=false,rest=null,q='';
 const SEED=['Жим лёжа','Жим гантелей лёжа','Жим стоя','Разведение гантелей','Отжимания на брусьях','Приседания','Жим ногами','Румынская тяга','Становая тяга','Выпады','Подтягивания','Тяга штанги в наклоне','Тяга верхнего блока','Тяга гантели','Сгибание рук со штангой','Молотки','Французский жим','Разгибание на блоке','Махи гантелей в стороны','Скручивания'];
 const EXTRA=[['Горизонтальная тяга сидя (рычажная)','wr'],['Рычажная тяга в тренажёре','wr'],['Тяга нижнего блока','wr'],['Тяга Т-грифа','wr'],['Тяга верхнего блока узким хватом','wr'],['Подтягивания широким хватом','wr'],['Подтягивания обратным хватом','wr'],['Гиперэкстензия','wr'],['Шраги со штангой','wr'],['Шраги с гантелями','wr'],['Жим штанги на наклонной скамье','wr'],['Жим гантелей на наклонной скамье','wr'],['Жим в тренажёре сидя','wr'],['Сведение рук в тренажёре (бабочка)','wr'],['Кроссовер','wr'],['Отжимания от пола','wr'],['Пуловер с гантелью','wr'],['Фронтальные приседания','wr'],['Болгарские сплит-приседания','wr'],['Гакк-приседания','wr'],['Разгибание ног в тренажёре','wr'],['Сгибание ног лёжа','wr'],['Сгибание ног сидя','wr'],['Подъём на носки стоя','wr'],['Подъём на носки сидя','wr'],['Ягодичный мостик','wr'],['Становая тяга сумо','wr'],['Разведение ног в тренажёре','wr'],['Сведение ног в тренажёре','wr'],['Жим гантелей сидя','wr'],['Жим Арнольда','wr'],['Махи в стороны в кроссовере','wr'],['Махи гантелей в наклоне','wr'],['Обратные разведения в тренажёре','wr'],['Тяга штанги к подбородку','wr'],['Лицевая тяга','wr'],['Сгибание рук с гантелями','wr'],['Сгибание рук на скамье Скотта','wr'],['Сгибание рук на блоке','wr'],['Жим штанги узким хватом','wr'],['Разгибание руки с гантелью из-за головы','wr'],['Разгибание рук на блоке канатом','wr'],['Сгибание запястий','wr'],['Подъём ног в висе','wr'],['Скручивания на блоке','wr'],['Пресс на римском стуле','wr'],['Ролик для пресса','wr'],['Боковая планка','t'],['Вис на перекладине','t'],['Скакалка','t'],['Эллиптический тренажёр','dt'],['Степпер','dt'],['Плавание','dt']];
 const CARDIO=['Бег','Ходьба','Велотренажёр','Гребной тренажёр'];
@@ -108,18 +108,18 @@ function vHome(){
  const l=sorted(),open=l.find(x=>!x.fin);
  return `<header><h1>Тренировки</h1><button class="ib play" data-a="stats" style="font-size:15px;width:auto;padding:0 6px">Статистика</button></header>`+
  `<button class="big" data-a="${open?'open':'start'}" data-id="${open?open.id:''}">${open?'Продолжить тренировку':'Начать тренировку'}</button>`+
- (T.length?`<p class="muted">Запустить шаблон</p>`+T.map(t=>`<button class="card" data-a="runt" data-id="${t.id}"><b>${esc(t.name)} <span class="play">▶</span></b><span>${t.ex.map(x=>esc(exName(x))).join(', ')||'Пусто'}</span></button>`).join(''):'')+
- (bkMsg?`<button class="card" data-a="tab" data-id="set"><b>⚠ Копия не сохраняется</b><span>Откройте настройки и отправьте копию вручную</span></button>`:'')+
+ (T.length?`<p class="muted">Запустить шаблон</p>`+T.map(t=>`<button class="card" data-a="runt" data-id="${t.id}"><b>${esc(t.name)} <span class="play">▶</span></b></button>`).join(''):'')+
+ (bkErr?`<button class="card" data-a="tab" data-id="set"><b>⚠ Копия не сохраняется</b><span>Откройте настройки и отправьте копию вручную</span></button>`:'')+
  (l.length&&T.length?`<p class="muted">История</p>`:'')+
- (l.length?l.map(x=>`<button class="card" data-a="open" data-id="${x.id}"><b>${dt(x.t)}${x.fin?'':' (не завершена)'}</b><span>${x.items.map(i=>esc(exName(i.ex))).join(', ')||'Пусто'}${x.dur?`<br>${Math.round(x.dur/60)} мин, ≈${x.kcal} ккал`:''}</span></button>`).join(''):`<p class="muted">Пока нет тренировок. Нажмите «Начать тренировку» и добавьте первое упражнение.</p>`);
+ (l.length?l.map(x=>`<button class="card" data-a="open" data-id="${x.id}"><b>${dt(x.t)}${x.tpl?' · '+esc(x.tpl):''}${x.fin?'':' (не завершена)'}</b><span>${histInfo(x)}</span></button>`).join(''):`<p class="muted">Пока нет тренировок. Нажмите «Начать тренировку» и добавьте первое упражнение.</p>`);
 }
 function vWork(w){
  if(!w)return '';
- return `<header><button class="ib" data-a="back">‹</button><h1>${dt(w.t)}</h1><button class="ib" data-a="delw" style="font-size:14px">Удалить</button></header>`+wStats(w)+
- w.items.map((it,i)=>{const l=lastSets(it.ex,w);return `<section class="ex"><div class="eh"><span class="hd" data-drag="${i}">⠿</span><a data-a="ex" data-id="${it.ex}">${esc(exName(it.ex))}</a><button class="ib" data-a="rmex" data-i="${i}">✕</button></div><p class="last">${l?'В прошлый раз: '+l.map(show).join(', '):'Раньше не выполнялось'}${typ(it.ex)=='wr'?`<br>Шаг веса: ${fmt(exStep(it.ex))} кг`:''}</p>`+
+ return `<header><button class="ib" data-a="back">‹</button><h1>${dt(w.t)}</h1><button class="ib" data-a="delw" style="font-size:14px">Удалить</button></header>`+wStats(w)+bwBox(w,0)+
+ w.items.map((it,i)=>{const l=lastSets(it.ex,w);return `<section class="ex"><div class="eh"><span class="hd" data-drag="${i}">⠿</span><a data-a="ex" data-id="${it.ex}">${esc(exName(it.ex))}</a><button class="ib" data-a="rmex" data-i="${i}">✕</button></div><p class="last">${l?'В прошлый раз: '+l.map(show).join(', '):'Раньше не выполнялось'}${typ(it.ex)=='wr'?`<br>Шаг веса: ${fmt(exStep(it.ex))} кг`:''}</p>${noteBox(it,i,w)}`+
  it.sets.map((s,j)=>wrapInc(it,i,j,()=>{const d=`data-i="${i}" data-j="${j}"`;if(s.t!==undefined)return rowT(s,j,d);if(s.k!==undefined)return rowC(s,j,d);return `<div class="set ${s.d?'on':''}"><span class="n">${j+1}</span><div class="st"><button data-a="wm" ${d}>−</button><input data-f="w" ${d} inputmode="decimal" placeholder="кг" value="${s.w?fmt(s.w):''}"><button data-a="wp" ${d}>+</button></div><div class="st"><button data-a="rm" ${d}>−</button><input data-f="r" ${d} inputmode="numeric" placeholder="повт." value="${s.r||''}"><button data-a="rp" ${d}>+</button></div><button class="ck" data-a="ck" ${d}>✓</button></div>`})).join('')+
  `<button class="add" data-a="aset" data-i="${i}">+ подход</button></section>`}).join('')+
- `<button class="ghost" data-a="aex">+ упражнение</button>`+
+ `<button class="ghost" data-a="aex">+ упражнение</button>`+bwBox(w,1)+
  (w.fin?`<button class="ghost" data-a="rep">Повторить эту тренировку</button><button class="ghost" data-a="mkt">Сохранить как шаблон</button>`:`<button class="big" style="margin-top:14px" data-a="fin">Завершить тренировку</button>`);
 }
 function vExs(){
@@ -166,6 +166,8 @@ const hdrFix=(h,id)=>h.replace(/<h1 style="flex:1">[\s\S]*?<\/h1><\/header>/,()=
 function rowT(s,j,d){return `<div class="set ${s.d?'on':''}"><span class="n">${j+1}</span><div class="st"><button data-a="tm" data-s="-1" ${d}>−</button><input data-f="t" ${d} inputmode="numeric" placeholder="сек" value="${s.t?fmt(s.t):''}"><button data-a="tm" data-s="1" ${d}>+</button></div><button class="ck" data-a="ck" ${d}>✓</button></div>`}
 const SEG=(t,sub,key,opts,u)=>`<div class="card"><b>${t}</b><span>${sub}</span><div class="seg" style="margin-top:10px">${opts.map(v=>`<button data-a="cfg" data-k="${key}" data-id="${v}" class="${S[key]==v?'on':''}">${v}${u}</button>`).join('')}</div></div>`;
 function vSet(){return `<header><h1>Настройки</h1></header>`+SEG('Шаг веса','Кнопки − и + в упражнениях с весом','step',[1,2.5,5],' кг')+SEG('Шаг дистанции','Для бега и похожих упражнений','sd',[0.1,0.5,1],' км')+SEG('Шаг времени','Минуты в беге и похожих','sm',[1,5,10],' мин')+SEG('Шаг секунд','Для упражнений на время, например планка','ss',[5,10,15],' с')+SEG('Таймер отдыха','Запускается после отметки подхода, 0 — выключен','rest',[0,60,90,120,180],' с')+`<div class="card"><b>Вес тела</b><span>Для оценки калорий, кг</span><input class="tinput" data-f="bw" inputmode="decimal" value="${S.bw}" style="margin:10px 0 0"></div>`+
+ `<div class="card"><b>Отметка веса тела</b><span>Когда спрашивать вес в тренировке</span><div class="seg" style="margin-top:10px">${[[0,'Нет'],[1,'До'],[2,'После'],[3,'Оба']].map(x=>`<button data-a="cfg" data-k="bwm" data-id="${x[0]}" class="${(S.bwm||0)==x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>`+
+ `<div class="card"><b>Заметки к упражнениям</b><span>Короткий комментарий себе на следующую тренировку</span><div class="seg" style="margin-top:10px">${[[1,'Вкл'],[0,'Выкл']].map(x=>`<button data-a="cfg" data-k="notes" data-id="${x[0]}" class="${(S.notes===0?0:1)==x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div>`+
  `<div class="card"><b>Тема</b><div class="seg" style="margin:10px 0">${[['auto','Авто'],['dark','Тёмная'],['light','Светлая'],['black','Чёрная']].map(x=>`<button data-a="mode" data-id="${x[0]}" class="${S.mode==x[0]?'on':''}">${x[1]}</button>`).join('')}</div><div class="seg">${Object.keys(ACC).map(k=>`<button data-a="acc" data-id="${k}" style="background:${ACC[k][1]};border-color:${ACC[k][1]};color:#000;${S.acc==k?'outline:3px solid var(--fg)':''}">${S.acc==k?'✓':''}</button>`).join('')}</div></div>`+backupCard()}
 const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(escape(atob(s)));
 const tplText=t=>'SteelSlip: '+t.name+'\n'+t.ex.map((x,i)=>(i+1)+'. '+exName(x)).join('\n')+'\n\nЧтобы добавить шаблон: SteelSlip, Шаблоны, Импорт шаблона. Вставьте всё сообщение целиком.\nSTEELSLIP:'+b64(JSON.stringify({n:t.name,e:t.ex.map(x=>[exName(x),typ(x)])}));
@@ -199,6 +201,12 @@ const endDrag=()=>{if(!dr)return;const secs=[...document.querySelectorAll('.ex')
  const to=secs.filter((_,k)=>k!=dr.i).filter(s=>{const q=s.getBoundingClientRect();return q.top+q.height/2<cy}).length;
  dr.sec.style.transform='';const w=cw();if(w&&to!=dr.i){const [it]=w.items.splice(dr.i,1);w.items.splice(to,0,it);sv()}dr=null;render()};
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+const histInfo=x=>{const sets=x.items.reduce((a,i)=>a+i.sets.filter(s=>s.d).length,0),p=[x.items.length+' упр.',sets+' подх.'];if(x.dur)p.push(Math.round(x.dur/60)+' мин');if(x.kcal)p.push('≈'+x.kcal+' ккал');const b=x.bw1||x.bw0;if(b)p.push(fmt(b)+' кг');return p.join(', ')};
+const lastBw=w=>{const x=sorted().find(z=>z.id!=w.id&&(z.bw1||z.bw0));return x?(x.bw1||x.bw0):S.bw};
+const bwBox=(w,k)=>{const m=S.bwm||0;if(!(m==3||m==k+1))return '';const v=w['bw'+k];return `<div class="card"><b>${k?'Вес после тренировки':'Вес до тренировки'}</b><div class="st" style="margin-top:8px;width:50%"><input data-f="wb${k}" inputmode="decimal" placeholder="${fmt(lastBw(w))} кг" value="${v?fmt(v):''}"></div></div>`};
+const lastNote=(ex,w)=>{for(const x of sorted()){if(x.id==w.id||x.t>w.t)continue;const it=x.items.find(i=>i.ex==ex);if(it)return it.note||''}return ''};
+const noteBox=(it,i,w)=>{if(S.notes===0)return '';const p=lastNote(it.ex,w);return (p?`<p class="last" style="color:var(--ac)">Заметка с прошлого раза: ${esc(p)}</p>`:'')+`<input class="tinput" data-f="nt" data-i="${i}" placeholder="Заметка на следующую тренировку" value="${esc(it.note||'')}" style="font-size:15px;font-weight:500;padding:10px;margin:0 0 8px" maxlength="200">`};
+const bwChart=F=>{const v=[...F].reverse().map(x=>x.bw1||x.bw0).filter(Boolean);if(v.length<2)return '';const mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1,X=i=>30+i*(270/(v.length-1)),Y=y=>110-(y-mn)/sp*80;return `<p class="muted">Вес тела, кг</p><svg class="ch" viewBox="0 0 320 140"><polyline fill="none" stroke="var(--ac)" stroke-width="2.5" points="${v.map((y,i)=>X(i)+','+Y(y)).join(' ')}"/>${v.map((y,i)=>`<circle cx="${X(i)}" cy="${Y(y)}" r="4" fill="var(--ac)"/>`).join('')}<text x="6" y="34" font-size="11" fill="var(--mu)">${fmt(mx)}</text><text x="6" y="114" font-size="11" fill="var(--mu)">${fmt(mn)}</text></svg>`};
 const PL=n=>(Capacitor.Plugins&&Capacitor.Plugins[n])||Capacitor.registerPlugin(n);
 const bars=(vals,labels)=>{const mx=Math.max(1,...vals),w=300/vals.length;return `<svg class="ch" viewBox="0 0 320 116">${vals.map((v,i)=>{const bh=v/mx*64,x=10+i*w;return `<rect x="${x+w*0.15}" y="${88-bh}" width="${w*0.7}" height="${bh}" rx="3" fill="var(--ac)"/><text x="${x+w/2}" y="${84-bh}" font-size="10" text-anchor="middle" fill="var(--mu)">${v?fmt(v):''}</text><text x="${x+w/2}" y="106" font-size="10" text-anchor="middle" fill="var(--mu)">${labels[i]}</text>`}).join('')}</svg>`};
 function vStats(){
@@ -219,11 +227,11 @@ function vStats(){
  `<p class="muted">Тренировок по неделям</p>`+bars(cnt,wk.map((t,i)=>i%2?'':new Date(t).getDate()+'.'+String(new Date(t).getMonth()+1).padStart(2,'0')))+
  `<p class="muted">Объём (вес×повторы) по неделям, тонн</p>`+bars(vol.map(v=>Math.round(v/100)/10),wk.map((t,i)=>i%2?'':new Date(t).getDate()+'.'+String(new Date(t).getMonth()+1).padStart(2,'0')))+
  `<p class="muted">Дни недели</p>`+bars(dow,['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])+
- `<p class="muted">Чаще всего</p>`+top.map(x=>`<div class="card"><div class="eh"><b>${esc(exName(x[0]))}</b><span>${x[1]}</span></div></div>`).join('');
+ bwChart(F)+`<p class="muted">Чаще всего</p>`+top.map(x=>`<div class="card"><div class="eh"><b>${esc(exName(x[0]))}</b><span>${x[1]}</span></div></div>`).join('');
 }
 const NAT=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const dump=()=>JSON.stringify({app:'steelslip',v:1,t:Date.now(),ex:E,wk:W,tpl:T,cfg:S});
-let bt=null,bkMsg='';
+let bt=null,bkMsg='',bkErr=false;
 let iid=null;
 async function wr(f,o,name){try{await f.writeFile({...o,path:'SteelSlip/'+name});return true}catch(e){return e}}
 async function backup(dated){if(!NAT())return false;
@@ -232,7 +240,7 @@ async function backup(dated){if(!NAT())return false;
   let ok=false,err=null;
   for(const n of names){let r=await wr(f,o,n);if(r!==true){r=await wr(f,o,'steelslip-'+id+'-'+Date.now()+'.json');if(r!==true){err=r;continue}}ok=true}
   if(!ok)throw err;
-  S.lb=Date.now();bkMsg='';saveS();return true}catch(e){bkMsg='Не удалось записать копию: '+((e&&e.message)||e);return false}}
+  S.lb=Date.now();bkMsg='';bkErr=false;saveS();return true}catch(e){bkErr=true;bkMsg='Не удалось записать копию: '+((e&&e.message)||e);return false}}
 async function shareBackup(){try{const f=PL('Filesystem'),n='steelslip-backup-'+new Date().toISOString().slice(0,10)+'.json';await f.writeFile({path:n,data:dump(),directory:'CACHE',encoding:'utf8'});const u=await f.getUri({path:n,directory:'CACHE'});await PL('Share').share({title:'SteelSlip',files:[u.uri],dialogTitle:'Сохранить копию'})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e))){bkMsg='Не удалось отправить копию: '+((e&&e.message)||e);render()}}}
 function autoBk(){if(!NAT())return;clearTimeout(bt);bt=setTimeout(()=>backup(false),1500)}
 function backupCard(){const n=NAT();return `<div class="card"><b>Резервная копия</b><span>${n?'Сохраняется автоматически в Documents/SteelSlip после каждого изменения'+(S.lb?'. Последняя: '+new Date(S.lb).toLocaleString('ru'):''):'Автокопия работает в приложении для Android'}</span>${bkMsg?`<p class="muted">${esc(bkMsg)}</p>`:''}${n?`<button class="ghost" data-a="bknow">Сохранить копию сейчас</button><button class="ghost" data-a="bkshare">Отправить копию (в Telegram, на Диск…)</button>`:`<button class="ghost" data-a="bkcopy">Скопировать данные</button>`}<label class="ghost" style="text-align:center;cursor:pointer">Восстановить из файла<input type="file" accept=".json,application/json" data-f="imp" hidden></label></div>`}
@@ -259,7 +267,7 @@ document.addEventListener('click',e=>{
  if(a=='atx'){sheet='tpl';q='';return render()}
  if(a=='newt'){const t={id:uid(),name:'Тренировка '+(T.length+1),ex:[]};T.push(t);saveT();return go({n:'tpl',id:t.id})}
  if(a=='edt')return go({n:'tpl',id});
- if(a=='runt'){const t=T.find(x=>x.id==id),n={id:uid(),t:Date.now(),items:[],fin:false};t.ex.forEach(x=>addItem(n,x));W.push(n);put('wk',n);H=[{n:'home'}];view={n:'work',id:n.id};scrollTo(0,0);return render()}
+ if(a=='runt'){const t=T.find(x=>x.id==id),n={id:uid(),t:Date.now(),items:[],fin:false,tpl:t.name};t.ex.forEach(x=>addItem(n,x));W.push(n);put('wk',n);H=[{n:'home'}];view={n:'work',id:n.id};scrollTo(0,0);return render()}
  if(['tup','tdn','trm'].includes(a)){const t=T.find(x=>x.id==view.id),x=t.ex;if(a=='trm')x.splice(i,1);else{const k=i+(a=='tup'?-1:1);if(k>=0&&k<x.length)[x[i],x[k]]=[x[k],x[i]]}saveT();return render()}
  if(a=='delt'){if(!confirm('Удалить шаблон?'))return;T=T.filter(x=>x.id!=view.id);saveT();return back()}
  if(a=='mkt'){const t={id:uid(),name:'Тренировка '+(T.length+1),ex:w.items.map(x=>x.ex)};T.push(t);saveT();return go({n:'tpl',id:t.id})}
@@ -292,14 +300,16 @@ document.addEventListener('click',e=>{
  if(a=='ck'){s.d=!s.d;sv();if(s.d&&S.rest>0&&!w.fin)rest={end:Date.now()+S.rest*1000};else if(!s.d)rest=null;return render()}
  if(a=='fin'){w.items=w.items.filter(x=>x.sets.length);w.items.forEach(x=>x.sets.forEach(s=>{if(s.r>0||s.k>0)s.d=true}));w.dur=Math.min(14400,Math.round((Date.now()-w.t)/1000));w.fin=true;w.kcal=kcal(w,w.dur);rest=null;sv();backup(true);return back()}
  if(a=='delw'){if(!confirm('Удалить эту тренировку?'))return;W=W.filter(x=>x!=w);del('wk',w.id);view={n:'home'};H=[];return render()}
- if(a=='rep'){const n={id:uid(),t:Date.now(),fin:false,items:w.items.map(x=>({ex:x.ex,sets:x.sets.map(s=>({w:s.w,r:s.r,d:false}))}))};W.push(n);put('wk',n);H=[{n:'home'}];view={n:'work',id:n.id};return render()}
+ if(a=='rep'){const n={id:uid(),t:Date.now(),fin:false,tpl:w.tpl,items:w.items.map(x=>({ex:x.ex,sets:x.sets.map(cp)}))};W.push(n);put('wk',n);H=[{n:'home'}];view={n:'work',id:n.id};return render()}
 });
 document.addEventListener('change',e=>{
  const f=e.target.dataset.f;if(f=='imp'){const fl=e.target.files[0];if(fl)fl.text().then(restore);e.target.value='';return}if(!f||f.length>1||!'wrkmtn'.includes(f))return;
  const w=cw(),s=w.items[+e.target.dataset.i].sets[+e.target.dataset.j],v=parseFloat(e.target.value.replace(',','.'));
  s[f]=isNaN(v)||v<0?0:v;sv();render();
 });
-document.addEventListener('input',e=>{if(e.target.dataset.f=='tn'){const t=T.find(x=>x.id==view.id);if(t){t.name=e.target.value;saveT()}}if(e.target.dataset.f=='en'){const x=E.find(z=>z.id==view.id);if(x&&e.target.value.trim()){x.name=e.target.value;put('ex',x)}}if(e.target.dataset.f=='bw'){const v=parseFloat(e.target.value.replace(',','.'));if(v>20&&v<300){S.bw=v;saveS()}}if(e.target.dataset.f=='exst'){const x=E.find(z=>z.id==view.id),v=parseFloat(e.target.value.replace(',','.'));if(x&&v>0){x.st=v;put('ex',x)}}if(e.target.dataset.f=='q'){q=e.target.value;$('#sl').innerHTML=sheetList()}});
+document.addEventListener('input',e=>{if(e.target.dataset.f=='tn'){const t=T.find(x=>x.id==view.id);if(t){t.name=e.target.value;saveT()}}if(e.target.dataset.f=='en'){const x=E.find(z=>z.id==view.id);if(x&&e.target.value.trim()){x.name=e.target.value;put('ex',x)}}if(e.target.dataset.f=='wb0'||e.target.dataset.f=='wb1'){const w=cw(),k=e.target.dataset.f[2],v=parseFloat(e.target.value.replace(',','.'));if(w){if(v>20&&v<300){w['bw'+k]=v;S.bw=v;saveS()}else if(!e.target.value.trim())delete w['bw'+k];sv()}}
+ if(e.target.dataset.f=='nt'){const w=cw();if(w){w.items[+e.target.dataset.i].note=e.target.value;sv()}}
+ if(e.target.dataset.f=='bw'){const v=parseFloat(e.target.value.replace(',','.'));if(v>20&&v<300){S.bw=v;saveS()}}if(e.target.dataset.f=='exst'){const x=E.find(z=>z.id==view.id),v=parseFloat(e.target.value.replace(',','.'));if(x&&v>0){x.st=v;put('ex',x)}}if(e.target.dataset.f=='q'){q=e.target.value;$('#sl').innerHTML=sheetList()}});
 
 (async()=>{
  db=await openDb();
